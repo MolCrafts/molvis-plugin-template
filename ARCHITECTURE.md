@@ -79,21 +79,28 @@ CI therefore gates two things:
    `@molcrafts/molvis-plugin@^0.2.0`. A sibling `file:` pin is only for
    local host hacking; CI must prove the published path.
 
-Each workflow's first job, `<file> / context`, runs
-`MolCrafts/molcrafts-ci/actions/ci-context@master`, which decides the tier,
-upstream-only gating and pull-request dedup; the other jobs read its outputs.
-The fast tier runs on a feature-branch push to
-MolCrafts; the full tier on every push to a fork (so a branch is proven before
-its pull request), on dev, master and main on MolCrafts, and on pull requests,
-tags and dispatches.
+3. `test / workflows` — the workflows against the MolCrafts CI scheme
+   (`MolCrafts/molcrafts-ci/actions/check-workflows`).
+
+`test / result` needs every job and fails unless each succeeded or was
+skipped; it is the one check branch rules require.
+
+Each workflow's first job, `<file> / context`, calls the shared
+`MolCrafts/molcrafts-ci/.github/workflows/context.yml`, which decides the
+tier, upstream-only gating and pull-request dedup; the other jobs read its
+outputs. Every molcrafts-ci reference is pinned to a full commit SHA. The fast
+tier runs on a feature-branch push to MolCrafts; the full tier on every push
+to a fork (so a branch is proven before its pull request), on dev and master
+on MolCrafts, and on pull requests, tags and dispatches.
 
 | workflow | fast tier | full tier | upstream only |
 |---|---|---|---|
-| `test.yml` | `test / context`, `test / unit (ubuntu-latest)`, `test / scaffold` | + `test / unit (macos-latest)`, `test / unit (windows-latest)` | — |
-| `release.yml` | — | — | `v*` tag: `release / npm` publishes; `workflow_dispatch` is a dry run anywhere |
+| `test.yml` | `test / context`, `test / unit (ubuntu-latest)`, `test / scaffold`, `test / workflows`, `test / result` | + `test / unit (macos-latest)`, `test / unit (windows-latest)` | — |
+| `release.yml` | — | — | `release / npm-build` tests, checks the tag and packs (anywhere on `workflow_dispatch`, the dry run); a `v*` tag: `release / npm` publishes the tarball |
 
 A pull request inside a fork runs only the context jobs: its push already ran the full tier. Setup
-is `MolCrafts/molcrafts-ci/actions/setup-node@master`.
+is `MolCrafts/molcrafts-ci/actions/setup-node`. `.github/release.toml`
+declares the one publish target (`npm`).
 `.pre-commit-config.yaml` runs the same two gates locally.
 
 ## Contract distribution
