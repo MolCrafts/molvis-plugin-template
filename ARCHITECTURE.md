@@ -76,7 +76,7 @@ CI therefore gates two things:
 2. `test / scaffold` — `npx molvis-plugin create` into a directory with **no**
    sibling MolVis checkout, then the generated project's
    `npm install && npm run typecheck && npm run build` against the published
-   `@molcrafts/molvis-plugin@^0.2.0`. A sibling `file:` pin is only for
+   `@molcrafts/molvis-plugin@^0.3.0`. A sibling `file:` pin is only for
    local host hacking; CI must prove the published path.
 
 3. `test / workflows` — the workflows against the MolCrafts CI scheme
