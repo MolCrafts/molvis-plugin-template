@@ -1,96 +1,160 @@
 # molvis-plugin
 
-Scaffold a [MolVis](https://github.com/MolCrafts/molvis) page plugin.
+[![CI](https://img.shields.io/github/actions/workflow/status/MolCrafts/molvis-plugin-template/test.yml?label=CI)](https://github.com/MolCrafts/molvis-plugin-template/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/molvis-plugin?label=npm)](https://www.npmjs.com/package/molvis-plugin)
+[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
+
+molvis-plugin is a command-line scaffolder for
+[MolVis](https://github.com/MolCrafts/molvis) page plugins. It writes the
+source tree of a new plugin: a manifest, a build configuration, one example
+contribution for each of four extension domains, and a release workflow. The
+tool is written in JavaScript for Node.js and is run through `npx`; the project
+it generates is written in TypeScript against the plugin SDK
+`@molcrafts/molvis-plugin`, which MolVis publishes.
+
+This repository was once a template repository that was cloned and edited in
+place. A plugin started that way carried its own copy of the host contract, of
+the list of build externals and of the interface controls, and those copies
+drifted from the host without any check reporting it. molvis-plugin is built so
+that a new plugin owns only its own code. The contract types, the externals and
+the controls come from the published SDK, the template holds one example per
+extension point and no more, and the only artifact shipped from this repository
+is the [`template`](template) directory that the tool fills in.
+
+The plugin interface of MolVis is not yet stable. A project generated at this
+revision targets MolVis 0.3.
+
+## Installing molvis-plugin
+
+The tool is published to npm as `molvis-plugin` and needs Node.js 20 or later.
+It is not installed; `npx` fetches and runs it:
 
 ```bash
-npx molvis-plugin create
 npx molvis-plugin create my-plugin
-npx molvis-plugin create my-plugin --id com.acme.demo --name "Acme Demo" -y
 ```
 
-This repo is a **CLI**, not a plugin you fork. It used to be a
-template-repository you cloned and edited in place; everything that made it one
-— a demo plugin under `src/`, a vendored copy of the host contract, a shadcn
-kit, a build config — was deleted once `@molcrafts/molvis-plugin` started
-shipping those. The only artifact here is `template/`, and the CLI's job is to
-fill it in.
+The same program is also available under the name `create-molvis-plugin`.
 
-UX stack is the same family as **create-rsbuild** (`@clack/prompts` +
-`minimist`). Rspack is only the **build** engine inside generated projects —
-not the CLI.
+## Building from source
 
-## What you get
-
-```
-my-plugin/
-  molvis.plugin.json          # id, name, version, host floor, entry
-  rsbuild.config.ts           # externals come from the SDK, not a local list
-  tsconfig.json
-  .github/workflows/release.yml   # tag v* → build + flat assets on a Release
-  src/
-    index.tsx                 # activate() → the domain registrations below
-    modifiers/scale-x/        # pipeline modifier + its property panel
-    analysis/atom-count/      # analysis contribution
-    commands/hello/           # palette command
-    settings/about/           # settings section
-    modes/README.md           # how to add an interaction mode
-    overlays/README.md        # how to add a scene overlay
-```
-
-One example per extension point, and no more. `modes/` and `overlays/` ship as
-prose rather than code because a meaningful example of either needs a real
-pointer lifecycle or Babylon meshes, which would be more scaffold than
-demonstration.
-
-Then:
+There is no build step. The unit tests run with the Node.js test runner, and
+the tool runs directly from a checkout:
 
 ```bash
+git clone https://github.com/MolCrafts/molvis-plugin-template.git
+cd molvis-plugin-template
+npm install
+npm test
+node bin/molvis-plugin.mjs create ../my-plugin
+```
+
+## Example
+
+A plugin is created without prompts by giving its directory, identifier and
+display name, and is then built with its own scripts:
+
+```bash
+npx molvis-plugin create my-plugin --id com.acme.demo --name "Acme Demo" -y
 cd my-plugin
 npm install
-npm run build      # → dist/plugin.js
+npm run build
 ```
 
-Dependencies default to the published 0.3.0 range
-(`@molcrafts/molvis-plugin`, plus the engines as peers). If a MolVis checkout
-sits next to the new project (`../molvis`), the scaffolder pins `file:`
-paths instead so you can hack the host and the plugin together.
+The build writes `dist/plugin.js`, a single ES module. The generated entry
+point, abridged here, is a `MolvisPlugin` subclass whose `activate` method
+hands the host interface to one registration function per contribution:
 
-The `modifiers/scale-x` example is the registration contract: a local kind
-(`scale-x`) and `toProjectParams` / `fromProjectParams` for settings that
-must survive save and reload. `BaseModifier` and `nextModifierId` are
-imported from `@molcrafts/molvis-stage`, which the published 0.3.0 SDK
-provides. A separate menu `label` is passed to `register` once the
-installed plugin package accepts it.
-
-## Public SDK
-
-```ts
+```typescript
 import { MolvisPlugin, type PluginAPI } from "@molcrafts/molvis-plugin";
-import { Button } from "@molcrafts/molvis-plugin/ui";
+import { registerScaleX } from "./modifiers/scale-x/register";
+
+class Plugin extends MolvisPlugin {
+  readonly id = "com.acme.demo";
+  readonly name = "Acme Demo";
+  readonly version = "0.1.0";
+
+  activate(api: PluginAPI): void {
+    registerScaleX(api);
+  }
+}
+
+export default new Plugin();
 ```
 
-Never import monorepo `page/` paths.
+Each registration function calls one domain of the interface. The modifier
+example registers its factory together with its property panel:
 
-Take build externals from the SDK rather than retyping them — a plugin that
-bundles a host module gets a second React or a second WASM instance:
-
-```ts
-import { pluginExternals } from "@molcrafts/molvis-plugin/externals";
+```typescript
+export function registerScaleX(api: PluginAPI): void {
+  api.modifiers.register(SCALE_X_KIND, "Modification", () => new ScaleXModifier(), {
+    panel: ScaleXPanel,
+  });
+}
 ```
 
-## Install the plugin in MolVis
+## Capabilities
 
-**Settings → Plugins** → `owner/repo` or `owner/repo[@v1.2.3]`.
+- Command line
+  - `create [dir]`: prompts for the project directory, the plugin identifier
+    and the display name
+  - Options: `--id`, `--name`, `--version`, and `-y` for a run without prompts
+  - Defaults derived from the directory name: a package slug, a reverse-DNS
+    identifier under `com.example`, a title-cased display name
+  - Refusal to write into a directory that is not empty
+- Generated project
+  - `molvis.plugin.json`: identifier, name, version, the supported MolVis
+    range and the entry `dist/plugin.js`
+  - `rsbuild.config.ts`: an Rsbuild configuration that emits one ES module and
+    takes its externals from `@molcrafts/molvis-plugin/externals`
+  - `src/index.tsx`: the `MolvisPlugin` subclass that activates the
+    contributions
+  - `tsconfig.json`, `.gitignore` and a `README.md`
+  - `.github/workflows/release.yml`: on a `v*` tag, builds the plugin and
+    uploads flat assets to a GitHub Release, the layout MolVis installs from
+- Example contributions
+  - Modifier `scale-x`: a pipeline modifier with a property panel, whose
+    parameter is saved in project files through `toProjectParams` and
+    `fromProjectParams`
+  - Analysis `atom-count`
+  - Command `hello`
+  - Settings section `about`
+  - Notes on interaction modes and scene overlays, in `src/modes/README.md`
+    and `src/overlays/README.md`
+- Dependencies of the generated project
+  - The published range `^0.3.0` of `@molcrafts/molvis-plugin`,
+    `@molcrafts/molvis`, `@molcrafts/molvis-core` and `@molcrafts/molvis-stage`
+  - `file:` paths into a MolVis checkout when one is found at `../molvis`
+    beside the new project
 
-## Developing the CLI
+## Documentation
 
-```bash
-npm test           # node --test, no framework
-```
+- [ARCHITECTURE.md](ARCHITECTURE.md): the parts of the tool, the substitution
+  rules and what the continuous integration gates
+- [Page plugins](https://docs.molcrafts.org/molvis/development/plugins/) in
+  the MolVis manual: the contribution domains, the manifest, the build rules
+  and how a plugin is installed
+- [Issue tracker](https://github.com/MolCrafts/molvis-plugin-template/issues)
 
-The substitution rules live in `lib/scaffold.mjs`, kept free of prompts so
-they can be tested directly; `lib/create.mjs` is the interactive shell around
-them. CI (`test.yml`, see `ARCHITECTURE.md`) scaffolds a project with no sibling MolVis checkout and runs the
-generated project's own `typecheck` and `build` against published
-`@molcrafts/molvis-plugin@^0.2.0` — the shipped artifact is `template/`, so
-that is what has to be gated.
+## Directory organization
+
+- [`bin`](bin): The command-line entry: argument parsing, help and dispatch
+- [`lib`](lib): The substitution rules (`scaffold.mjs`) and the interactive
+  prompts around them (`create.mjs`)
+- [`template`](template): The project that is written out
+- [`tests`](tests): Unit tests of the substitution rules
+
+Paths that start with a dot are stored in the template with an underscore
+prefix (`_gitignore`, `_github`) and renamed when the project is written,
+because npm alters dot-prefixed paths in a published package and drops
+`.gitignore` outright.
+
+## Contributing
+
+Changes are submitted as pull requests against the `dev` branch. The `test`
+workflow runs the unit tests and then scaffolds a project and runs that
+project's type check and build against the published SDK;
+`.pre-commit-config.yaml` runs the same two gates locally.
+
+## License
+
+molvis-plugin is distributed under the [BSD 3-Clause License](LICENSE).

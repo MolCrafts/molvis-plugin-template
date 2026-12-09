@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -78,6 +85,16 @@ test("collectTemplateFiles prunes node_modules and dist", () => {
     files.filter((f) => f.includes("node_modules") || f.startsWith("dist")).length,
     0,
   );
+});
+
+test("collectTemplateFiles skips OS metadata files at every depth", () => {
+  inTempDir((dir) => {
+    mkdirSync(join(dir, "src"));
+    writeFileSync(join(dir, ".DS_Store"), "");
+    writeFileSync(join(dir, "src", ".DS_Store"), "");
+    writeFileSync(join(dir, "src", "index.ts"), "");
+    assert.deepEqual(collectTemplateFiles(dir), [join("src", "index.ts")]);
+  });
 });
 
 test("dependencyVars points at a sibling checkout when one exists", () => {
