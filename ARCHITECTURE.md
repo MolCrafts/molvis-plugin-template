@@ -70,16 +70,14 @@ The shipped artifact is `template/`, so gating this repo's own sources would
 prove nothing — for a while the situation was exactly inverted, with `tsconfig`
 covering a `src/` that was never published while `template/` compiled nowhere.
 
-CI therefore gates two things:
+CI checks three contracts.
 
 1. `test / unit (<os>)` — `node --test` over `tests/`.
-2. `test / scaffold` — `npx molvis-plugin create` into a directory with **no**
-   sibling MolVis checkout, then the generated project's
-   `npm install && npm run typecheck && npm run build` against the published
-   `@molcrafts/molvis-plugin@^0.4.0`, then `lib/check-bundle.mjs` on the
-   built entry: MolVis imports it from a blob URL, so it must hold no bare
-   or relative import. A sibling `file:` pin is only for local host hacking;
-   CI must prove the published path.
+2. `test / scaffold` builds the MolVis development SDK and exercises
+   `scripts/check-scaffold.sh` with that sibling checkout. The generated
+   project must install, typecheck, build, and pass `lib/check-bundle.mjs`.
+   Release builds run this same script without a sibling to verify the
+   public npm range before packing the CLI.
 
 3. `test / workflows` — the workflows against the MolCrafts CI scheme
    (`MolCrafts/molcrafts-ci/actions/check-workflows`).
