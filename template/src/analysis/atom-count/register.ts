@@ -9,9 +9,8 @@ export function registerAtomCountAnalysis(api: PluginAPI): void {
     resultKind: "scalar",
     run: ({ app }) => {
       const frame = app.system?.frame;
-      const atoms = frame?.getBlock?.("atoms");
-      const n = atoms?.nrows?.() ?? 0;
-      return { data: { count: n } };
+      const count = frame?.has("atoms") ? frame.get("atoms").nRows : 0;
+      return { data: { count } };
     },
   });
 }
