@@ -14,8 +14,8 @@ repos:
         pass_filenames: false
         always_run: true
       - id: scaffold
-        name: scaffold generated project against published SDK
-        entry: bash -c 'rm -rf /tmp/molvis-plugin-scaffold && node bin/molvis-plugin.mjs create /tmp/molvis-plugin-scaffold --id com.example.demo --name Demo -y && (cd /tmp/molvis-plugin-scaffold && npm install && npm run typecheck && npm run build && test -f .gitignore) && node --experimental-vm-modules --disable-warning=ExperimentalWarning lib/check-bundle.mjs /tmp/molvis-plugin-scaffold'
+        name: Verify generated plugin with the sibling SDK or npm
+        entry: bash scripts/check-scaffold.sh ../molvis
         language: system
         pass_filenames: false
         always_run: true

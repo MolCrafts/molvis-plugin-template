@@ -22,7 +22,7 @@ extension point and no more, and the only artifact shipped from this repository
 is the [`template`](template) directory that the tool fills in.
 
 The plugin interface of MolVis is not yet stable. A project generated at this
-revision targets MolVis 0.3.
+revision targets MolVis 0.4. During development, build the sibling MolVis checkout first. Release checks install the SDK from npm.
 
 ## Installing molvis-plugin
 
