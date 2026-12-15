@@ -68,6 +68,8 @@ jobs:
           npm run typecheck
           npm run build
           test -f .gitignore
+      # MolVis imports the entry from a blob URL: no bare or relative imports.
+      - run: node --experimental-vm-modules --disable-warning=ExperimentalWarning lib/check-bundle.mjs "$RUNNER_TEMP/demo-plugin"
 
   # The workflows against the CI scheme: MolCrafts/molcrafts-ci/actions/check-workflows.
   workflow-policy:
