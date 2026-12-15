@@ -155,8 +155,9 @@ because npm alters dot-prefixed paths in a published package and drops
 
 Changes are submitted as pull requests against the `dev` branch. The `test`
 workflow runs the unit tests and then scaffolds a project and runs that
-project's type check and build against the published SDK;
-`.pre-commit-config.yaml` runs the same two gates locally.
+project's type check and build against the development SDK.
+The local hook uses a sibling MolVis checkout when present. The release
+workflow verifies installation from npm before packing the CLI.
 
 ## License
 
