@@ -14,7 +14,7 @@ the plugin answers once the examples have been replaced.
 
 MolVis installs a plugin from the GitHub repository that releases it. In
 **Settings → Plugins**, `owner/repo` selects the latest release and
-`owner/repo@v{{version}}` a specific one. MolVis 0.3.0 or later is required.
+`owner/repo@v{{version}}` a specific one. MolVis 0.4 is required: each 0.x minor release of MolVis is its own plugin interface.
 
 ## Building from source
 
@@ -37,15 +37,16 @@ the plugin and uploads `plugin.js` and the manifest to a GitHub Release.
 ## Example
 
 Each contribution is registered by one function that calls one domain of the
-host interface. The modifier registers its factory and its property panel:
+host interface. The modifier registers its factory:
 
 ```typescript
 export function registerScaleX(api: PluginAPI): void {
-  api.modifiers.register(SCALE_X_KIND, "Modification", () => new ScaleXModifier(), {
-    panel: ScaleXPanel,
-  });
+  api.modifiers.register(SCALE_X_KIND, "Modification", () => new ScaleXModifier());
 }
 ```
+
+The modifier declares its parameters in a `schema`; the host saves them in
+project files, accepts them over RPC and draws the property form from it.
 
 ## Capabilities
 

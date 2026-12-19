@@ -27,6 +27,5 @@ template ships analysis / modifier / command demos instead; add a mode when
 you need exclusive pointer handling.
 
 To hand a built molecule to Edit's stamp tool, call `stageEditMolecule`
-from `@molcrafts/molvis-plugin` on a host that exports it. It frees the
-frame and throws if Edit is not the active mode. The published 0.3.0 SDK
-does not export that function yet.
+from `@molcrafts/molvis-plugin`. It frees the frame and throws if Edit is
+not the active mode.

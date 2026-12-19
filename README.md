@@ -22,7 +22,7 @@ extension point and no more, and the only artifact shipped from this repository
 is the [`template`](template) directory that the tool fills in.
 
 The plugin interface of MolVis is not yet stable. A project generated at this
-revision targets MolVis 0.3.
+revision targets MolVis 0.4. During development, build the sibling MolVis checkout first. Release checks install the SDK from npm.
 
 ## Installing molvis-plugin
 
@@ -82,15 +82,16 @@ export default new Plugin();
 ```
 
 Each registration function calls one domain of the interface. The modifier
-example registers its factory together with its property panel:
+example registers its factory:
 
 ```typescript
 export function registerScaleX(api: PluginAPI): void {
-  api.modifiers.register(SCALE_X_KIND, "Modification", () => new ScaleXModifier(), {
-    panel: ScaleXPanel,
-  });
+  api.modifiers.register(SCALE_X_KIND, "Modification", () => new ScaleXModifier());
 }
 ```
+
+The modifier declares its parameters in a `schema`; the host saves them in
+project files, accepts them over RPC and draws the property form from it.
 
 ## Capabilities
 
@@ -113,16 +114,18 @@ export function registerScaleX(api: PluginAPI): void {
     uploads flat assets to a GitHub Release, the layout MolVis installs from
 - Example contributions
   - Modifier `scale-x`: a pipeline modifier with a property panel, whose
-    parameter is saved in project files through `toProjectParams` and
-    `fromProjectParams`
+    parameter is declared in a schema, so project files, RPC and the
+    property form all use it
   - Analysis `atom-count`
   - Command `hello`
   - Settings section `about`
   - Notes on interaction modes and scene overlays, in `src/modes/README.md`
     and `src/overlays/README.md`
 - Dependencies of the generated project
-  - The published range `^0.3.0` of `@molcrafts/molvis-plugin`,
+  - The published range `^0.4.0` of `@molcrafts/molvis-plugin`,
     `@molcrafts/molvis`, `@molcrafts/molvis-core` and `@molcrafts/molvis-stage`
+    (each 0.x minor release of MolVis is its own plugin interface)
+  - Controls from `@fluentui/react-components`, which the host provides
   - `file:` paths into a MolVis checkout when one is found at `../molvis`
     beside the new project
 
@@ -152,8 +155,9 @@ because npm alters dot-prefixed paths in a published package and drops
 
 Changes are submitted as pull requests against the `dev` branch. The `test`
 workflow runs the unit tests and then scaffolds a project and runs that
-project's type check and build against the published SDK;
-`.pre-commit-config.yaml` runs the same two gates locally.
+project's type check and build against the development SDK.
+The local hook uses a sibling MolVis checkout when present. The release
+workflow verifies installation from npm before packing the CLI.
 
 ## License
 
