@@ -1,0 +1,30 @@
+# The checks of this repository: MolCrafts/molcrafts-ci/docs/ci.md.
+[tools]
+node = "22"
+
+[check.unit]
+paths = ["bin/*", "lib/*", "template/*", "tests/*", "package.json"]
+os = ["linux", "macos", "windows"]
+run = ["npm install", "npm test"]
+
+# What users get: a new project, away from any MolVis checkout, so that its
+# dependencies come from npm, installs, type-checks and builds.
+[check.scaffold]
+paths = ["bin/*", "lib/*", "template/*", "package.json"]
+run = [
+  "npm install",
+  '''
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+node bin/molvis-plugin.mjs create "$dir/demo" --id com.example.demo --name Demo -y
+cd "$dir/demo"
+npm install
+npm run typecheck
+npm run build
+test -f .gitignore
+''',
+]
+
+[check.lint]
+stage = "master"
+run = "uvx pre-commit run --all-files --show-diff-on-failure"

@@ -1,101 +1,14 @@
+# Tests pull requests from forks, and everything on master. The checks are in
+# .github/ci.toml, the scheme in MolCrafts/molcrafts-ci/docs/ci.md.
 name: test
-
-# Two tiers (`test / context` decides; docs: ARCHITECTURE.md "What CI gates"):
-#
-#   fast  a feature-branch push to MolCrafts: test / unit on Linux,
-#         test / scaffold.
-#   full  every push to a fork (proven before its pull request), dev, master
-#         and master on MolCrafts, pull requests, tags and dispatches:
-#         + test / unit on macOS and Windows.
-#
-# `test / result` is the one check branch rules require.
-'on':
+on:
   push:
-    branches:
-    - '**'
+    branches: [master]
   pull_request:
-    branches:
-    - dev
-    - master
-  workflow_dispatch: null
-
+    branches: [dev, master]
+  workflow_dispatch:
 permissions:
   contents: read
-
-# One group per file, workflow, event and ref; only a feature ref cancels its
-# superseded runs. The canonical block: actions/check-workflows.
-concurrency:
-  group: test-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ !contains(fromJSON('["refs/heads/dev","refs/heads/master"]'), github.ref) && !startsWith(github.ref, 'refs/tags/') }}
-
 jobs:
-  # Where this run happens, decided once: MolCrafts/molcrafts-ci/actions/ci-context.
-  context:
-    permissions:
-      contents: read
-    name: test
-    uses: MolCrafts/molcrafts-ci/.github/workflows/context.yml@f545bed45f7b6314d81b926fdb7e819f040eeafd
-
-  unit:
-    name: test / unit (ubuntu-latest)
-    needs: context
-    if: needs.context.outputs.skip-pr != 'true'
-    runs-on: ubuntu-latest
-    steps: &unit-steps
-      - uses: actions/checkout@v7
-      - uses: MolCrafts/molcrafts-ci/actions/setup-node@f545bed45f7b6314d81b926fdb7e819f040eeafd
-      - run: npm test
-
-  # The shipped artifact is `template/`. Scaffold into a directory with no
-  # sibling molvis checkout so deps resolve to the published SDK range.
-  scaffold:
-    name: test / scaffold
-    needs: context
-    if: needs.context.outputs.skip-pr != 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: MolCrafts/molcrafts-ci/actions/setup-node@f545bed45f7b6314d81b926fdb7e819f040eeafd
-      - run: node bin/molvis-plugin.mjs create "$RUNNER_TEMP/demo-plugin" --id com.example.demo --name Demo -y
-      - name: Generated project installs, typechecks, builds and carries a .gitignore
-        working-directory: ${{ runner.temp }}/demo-plugin
-        run: |
-          npm install
-          npm run typecheck
-          npm run build
-          test -f .gitignore
-
-  # The workflows against the CI scheme: MolCrafts/molcrafts-ci/actions/check-workflows.
-  workflow-policy:
-    name: test / workflows
-    needs: context
-    if: needs.context.outputs.skip-pr != 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: MolCrafts/molcrafts-ci/actions/check-workflows@f545bed45f7b6314d81b926fdb7e819f040eeafd
-
-  # macOS and Windows start once every Linux job passed.
-  unit-ports:
-    name: test / unit (${{ matrix.os }})
-    needs: [context, unit, scaffold, workflow-policy]
-    if: needs.context.outputs.skip-pr != 'true' && needs.context.outputs.tier == 'full'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    steps: *unit-steps
-
-  result:
-    name: test / result
-    needs: [context, unit, scaffold, workflow-policy, unit-ports]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Every job succeeded or was skipped
-        env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: echo "$RESULTS" | jq -e 'all(.[]; . == "success" or . == "skipped")'
+  test:
+    uses: MolCrafts/molcrafts-ci/.github/workflows/ci.yml@v1

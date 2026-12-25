@@ -150,10 +150,19 @@ because npm alters dot-prefixed paths in a published package and drops
 
 ## Contributing
 
-Changes are submitted as pull requests against the `dev` branch. The `test`
-workflow runs the unit tests and then scaffolds a project and runs that
-project's type check and build against the published SDK;
-`.pre-commit-config.yaml` runs the same two gates locally.
+Changes are submitted as pull requests against the `dev` branch. The hooks run
+the tests, so install them once per clone, and `molci` once per machine:
+
+```bash
+uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"
+uvx pre-commit install
+```
+
+A push runs the unit tests, then scaffolds a project and runs that project's
+type check and build against the published SDK. The checks are listed in
+`.github/ci.toml`; [ARCHITECTURE.md](ARCHITECTURE.md#what-ci-gates) says when
+each one runs. All of this works unchanged in a copy of this repository under
+another owner.
 
 ## License
 

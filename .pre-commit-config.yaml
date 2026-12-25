@@ -1,22 +1,29 @@
-# Local gates that must match CI (.github/workflows/test.yml).
-# Install: pip install pre-commit && pre-commit install
-# Run all: pre-commit run --all-files
-#
-# No package-lock — do not add npm ci / lock-sync hooks.
+# On commit: the staged files. On push: the pushed files, then the checks of
+# .github/ci.toml that the push affects. master tests everything.
+
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit, pre-push]
 
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-json
+
   - repo: local
     hooks:
-      - id: test
-        name: npm test
-        entry: bash -c 'npm test'
+      - id: molci
+        name: molci push
+        entry: molci push
         language: system
         pass_filenames: false
         always_run: true
-      - id: scaffold
-        name: scaffold generated project against published SDK
-        entry: bash -c 'rm -rf /tmp/molvis-plugin-scaffold && node bin/molvis-plugin.mjs create /tmp/molvis-plugin-scaffold --id com.example.demo --name Demo -y && (cd /tmp/molvis-plugin-scaffold && npm install && npm run typecheck && npm run build && test -f .gitignore)'
-        language: system
-        pass_filenames: false
-        always_run: true
-
+        verbose: true
+        stages: [pre-push]
