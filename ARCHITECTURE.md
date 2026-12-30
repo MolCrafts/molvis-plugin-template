@@ -88,9 +88,9 @@ a public reusable workflow that needs no secret, so `test.yml` works under any
 owner. `test / result` is the one check branch rules require; skipped counts as
 passed.
 
-`release.yml` tests, checks the tag against `package.json` and packs the
+`release.yml` tests, checks the tag (`molci release-ready`) and packs the
 tarball; `workflow_dispatch` is its dry run. Only a `v*` tag on MolCrafts
-publishes, to the npm target declared in `.github/release.toml`.
+publishes, to npm.
 
 ## Contract distribution
 
