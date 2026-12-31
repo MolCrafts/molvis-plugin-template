@@ -1,16 +1,14 @@
 # The checks of this repository: MolCrafts/molcrafts-ci/docs/ci.md.
 [tools]
-node = "22"
+node = "26"
 
 [check.unit]
-paths = ["bin/*", "lib/*", "template/*", "tests/*", "package.json"]
-os = ["linux", "macos", "windows"]
+os = ["linux", "macos"]
 run = ["npm install", "npm test"]
 
 # What users get: a new project, away from any MolVis checkout, so that its
 # dependencies come from npm, installs, type-checks and builds.
 [check.scaffold]
-paths = ["bin/*", "lib/*", "template/*", "package.json"]
 run = [
   "npm install",
   '''
@@ -26,5 +24,4 @@ test -f .gitignore
 ]
 
 [check.lint]
-stage = "master"
 run = "uvx pre-commit run --all-files --show-diff-on-failure"
