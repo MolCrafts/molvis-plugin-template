@@ -80,8 +80,8 @@ CI therefore gates two things, listed in `.github/ci.toml`:
    local host hacking; CI must prove the published path.
 
 A push runs both through `molci push`, the last hook of
-`.pre-commit-config.yaml`. `master` runs them again, with `unit` also on macOS
-and Windows. A pull request from a fork runs them on Linux; one from the same
+`.pre-commit-config.yaml`. `master` runs them again, with `unit` also on
+macOS. A pull request from a fork runs them on Linux; one from the same
 repository runs nothing, because its push did. The scheme is described in
 [molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md),
 a public reusable workflow that needs no secret, so `test.yml` works under any
